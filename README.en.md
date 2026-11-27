@@ -7,7 +7,7 @@ A realtime token board for DSH Web: instead of listing every session in a floati
 | Where | What |
 | --- | --- |
 | Bottom of the sidebar, above the account row | Three green/blue/yellow bars (animating in turn while there is activity, static grey when idle) + summary "N sessions active, X tok/s"; when the sidebar is collapsed to a narrow rail only the icon remains, and hovering shows a summary popover |
-| Bottom of the session-list hover card | Realtime tok/s of the session's active primary agent and subagents, each preceded by a solid status dot |
+| Bottom of the session-list hover card | Realtime tok/s of the session's active primary agent and subagents, each preceded by a solid status dot; subagent names come from the same catalog labels/names as the subagents panel (read live from the Session projections) |
 | End of the conversation header action area (right of "N background tasks") | **Overall throughput** of the currently open session (primary agent + all subagents); hover to expand the full per-agent breakdown (paused or 0 still counted). A **line-chart icon flush to the right** of the counter records one speed point per second while the session is active; hovering it shows this session's full speed history (see "Speed history chart" below) |
 | Clicking the bottom summary row | Opens the full "Usage Stats" panel: cumulative/peak tokens, longest conversation, streak days, token activity heatmap (optional year and color theme; themes come from the 8 schemes of calendar-heatmap design tokens; defaults to the full current year, future dates greyed out and not hoverable; daily/weekly/monthly/cumulative), activity insights, most-used skills, model token share (range selectable: last 24 hours / 7 days / 30 days / all time, default last 24 hours; each model labelled with its provider); Chinese UI, adapts to light/dark |
 
@@ -86,6 +86,8 @@ The full panel (sample data):
 ## Data sources
 
 The host half listens to every session's `session/event` and (on newer hosts) the per-chunk `agent/assistant-stream` broadcast, estimates output speed from a rolling character window (Chinese ≈ 1 tok/char, English ≈ 4 chars/token) and corrects it to the exact value once an `assistant/message` carries provider usage. Subagents are attributed to their parent session through `parentSession` / `origin` / `delegationDepth` in the session header, and the header and hover card aggregate "itself + all descendants". Purely in-memory, zero persistence, no session-log writes. The model share's 24h/7d/30d rolling windows are likewise aggregated by the host from activity timestamps and shipped with the `/usage` snapshot. The header speed-history chart accumulates in browser memory only (one active sample per second); it issues no extra requests, persists nothing and never invokes an LLM.
+
+Subagent display names use the same source as the subagents panel: the DSH subagent catalog (`subagent/catalog` label/name), read live from the client Session projections. The host also folds the same `subagent/catalog` events and falls back to `subagents.listDescendants` and the Session title, so children created before the plugin observed the catalog are still named.
 
 ## Configuration (optional, cordis.patch.yml)
 
